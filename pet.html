@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Cat Vet Simulator</title>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background: linear-gradient(to bottom right, #fff0f5, #e0ffff);
+      margin: 0;
+      padding: 0;
+      text-align: center;
+    }
+
+    .container {
+      max-width: 600px;
+      margin: 40px auto;
+      background: white;
+      border-radius: 16px;
+      padding: 30px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+
+    h1 {
+      margin-bottom: 20px;
+      color: #444;
+    }
+
+    #cat {
+      width: 200px;
+      border-radius: 16px;
+      margin: 15px 0;
+    }
+
+    .status-container {
+      margin-top: 10px;
+      text-align: left;
+    }
+
+    .label {
+      font-weight: bold;
+      margin-top: 15px;
+      color: #333;
+    }
+
+    .bar {
+      background-color: #ddd;
+      border-radius: 20px;
+      overflow: hidden;
+      height: 25px;
+      position: relative;
+    }
+
+    .fill {
+      height: 100%;
+      border-radius: 20px;
+      transition: width 0.5s;
+    }
+
+    .health-fill { background-color: #ff6b6b; }
+    .hunger-fill { background-color: #f6c90e; }
+    .mood-fill   { background-color: #62d2a2; }
+
+    .percentage {
+      position: absolute;
+      right: 10px;
+      top: 0;
+      height: 25px;
+      line-height: 25px;
+      color: black;
+      font-weight: bold;
+      user-select: none;
+    }
+
+    .reminder {
+      color: red;
+      font-weight: bold;
+      font-size: 0.9em;
+      height: 18px;
+      margin-bottom: 8px;
+    }
+
+    button {
+      margin: 10px 5px;
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      background-color: #ffb6b6;
+      transition: background-color 0.3s;
+    }
+
+    button:hover:not(:disabled) {
+      background-color: #ffa7a7;
+    }
+
+    button:disabled {
+      background-color: #ccc;
+      cursor: not-allowed;
+    }
+
+    #game-over {
+      display: none;
+      color: #b00020;
+      font-size: 1.8em;
+      margin-top: 30px;
+    }
+
+    #retry-container {
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🐱 Cat Vet Simulator</h1>
+
+    <img id="cat" src="cat_neutral.gif" alt="Cat Mood">
+
+    <div class="status-container">
+      <div class="label">Health</div>
+      <div class="bar">
+        <div class="fill health-fill" id="health-bar"></div>
+        <div class="percentage" id="health-text">100%</div>
+      </div>
+      <div id="health-reminder" class="reminder"></div>
+
+      <div class="label">Hunger</div>
+      <div class="bar">
+        <div class="fill hunger-fill" id="hunger-bar"></div>
+        <div class="percentage" id="hunger-text">50%</div>
+      </div>
+      <div id="hunger-reminder" class="reminder"></div>
+
+      <div class="label">Mood</div>
+      <div class="bar">
+        <div class="fill mood-fill" id="mood-bar"></div>
+        <div class="percentage" id="mood-text">70%</div>
+      </div>
+    </div>
+
+    <div>
+      <button onclick="feed()">🍗 Feed</button>
+      <button onclick="play()">🎾 Play</button>
+      <button onclick="treat()">💊 Give Medicine</button>
+    </div>
+
+    <div id="game-over">💀 Game Over</div>
+
+    <div id="retry-container" style="display:none;">
+      <button onclick="retryGame()">🔄 Retry</button>
+    </div>
+  </div>
+
+  <script>
+    let health = 100;
+    let hunger = 50;
+    let mood = 70;
+
+    let alertedStarving = false;
+    let alertedUnhealthy = false;
+
+    function updateBars() {
+      document.getElementById("health-bar").style.width = health + "%";
+      document.getElementById("hunger-bar").style.width = hunger + "%";
+      document.getElementById("mood-bar").style.width = mood + "%";
+
+      document.getElementById("health-text").textContent = Math.round(health) + "%";
+      document.getElementById("hunger-text").textContent = Math.round(hunger) + "%";
+      document.getElementById("mood-text").textContent = Math.round(mood) + "%";
+    }
+
+    function updateReminders() {
+      const hungerReminderEl = document.getElementById('hunger-reminder');
+      const healthReminderEl = document.getElementById('health-reminder');
+
+      hungerReminderEl.textContent = '';
+      healthReminderEl.textContent = '';
+
+      if (hunger >= 90 && !alertedStarving) {
+        alertedStarving = true;
+        alert("⚠️ Your cat is starving! Please feed it soon!");
+      }
+      if (hunger >= 90) {
+        hungerReminderEl.textContent = "⚠️ Cat is starving! Feed it soon!";
+      } else {
+        alertedStarving = false;
+      }
+
+      if (health <= 10 && !alertedUnhealthy) {
+        alertedUnhealthy = true;
+        alert("⚠️ Your cat is unhealthy! Please give medicine!");
+      }
+      if (health <= 10) {
+        healthReminderEl.textContent = "⚠️ Cat is unhealthy! Give medicine!";
+      } else {
+        alertedUnhealthy = false;
+      }
+    }
+
+    function updateCatMood() {
+      const cat = document.getElementById("cat");
+      if (health <= 0 || hunger >= 100) {
+        cat.src = "cat_sad.gif";
+        document.getElementById("game-over").style.display = "block";
+        document.getElementById("game-over").textContent = health <= 0
+          ? "💀 Game Over: Your cat's health reached 0!"
+          : "💀 Game Over: Your cat is starving!";
+        disableButtons();
+        return;
+      }
+
+      if (mood > 70) {
+        cat.src = "cat_happy.gif";
+      } else if (mood >= 30) {
+        cat.src = "cat_neutral.gif";
+      } else {
+        cat.src = "cat_sad.gif";
+      }
+    }
+
+    function disableButtons() {
+      document.querySelectorAll("button").forEach(btn => {
+        if (btn.textContent !== '🔄 Retry') {
+          btn.disabled = true;
+        }
+      });
+      document.getElementById("retry-container").style.display = "block";
+    }
+
+    function retryGame() {
+      health = 100;
+      hunger = 50;
+      mood = 70;
+
+      alertedStarving = false;
+      alertedUnhealthy = false;
+
+      updateBars();
+      updateCatMood();
+      updateReminders();
+
+      document.getElementById("game-over").style.display = "none";
+      document.getElementById("retry-container").style.display = "none";
+
+      document.querySelectorAll("button").forEach(btn => {
+        btn.disabled = false;
+      });
+
+      document.getElementById("cat").src = "cat_neutral.gif";
+    }
+
+    function feed() {
+      if (health <= 0) return;
+      hunger = Math.max(0, hunger - 20);
+      mood = Math.min(100, mood + 5);
+      updateBars();
+      updateCatMood();
+      updateReminders();
+    }
+
+    function play() {
+      if (health <= 0) return;
+      mood = Math.min(100, mood + 15);
+      hunger = Math.min(100, hunger + 5);
+      updateBars();
+      updateCatMood();
+      updateReminders();
+    }
+
+    function treat() {
+      if (health <= 0) return;
+      health = Math.min(100, health + 10);
+      updateBars();
+      updateCatMood();
+      updateReminders();
+    }
+
+    setInterval(() => {
+      if (health <= 0) return;
+
+      hunger = Math.min(100, hunger + Math.floor(Math.random() * 4));   // +0 to +3
+      mood = Math.max(0, mood - Math.floor(Math.random() * 4));         // -0 to -1
+      health = Math.max(0, health - 0.2);                               // -0.2
+
+      updateBars();
+      updateCatMood();
+      updateReminders();
+    }, 2000); // every 2 seconds
+
+    updateBars();
+    updateCatMood();
+    updateReminders();
+  </script>
+</body>
+</html>
